@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artisan · NovelAI 绘图工作台</title>
+<style>
+  :root {
+    --bg: #F5F4EE;
+    --surface: #FAF9F5;
+    --surface-2: #FFFFFF;
+    --border: #E8E6DC;
+    --border-strong: #D9D6C8;
+    --text: #2B2B28;
+    --text-muted: #6B6A60;
+    --accent: #C96442;
+    --accent-hover: #B5573A;
+    --accent-soft: #F4E5DD;
+    --danger: #B5413A;
+    --shadow: 0 1px 2px rgba(60,50,30,.04), 0 4px 16px rgba(60,50,30,.04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .serif { font-family: "Source Serif Pro", "Source Serif 4", Georgia, "Songti SC", serif; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 600; font-size: 15px;
+    font-family: "Source Serif Pro", Georgia, serif;
+  }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -.01em; }
+  .brand small { color: var(--text-muted); font-size: 12px; margin-left: 8px; }
+
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 28px 32px 60px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  @media (max-width: 960px) { .wrap { grid-template-columns: 1fr; padding: 20px; } }
+
+  .hero {
+    grid-column: 1/-1;
+    margin-bottom: 4px;
+  }
+  .hero h2 {
+    font-family: "Source Serif Pro", Georgia, serif;
+    font-weight: 400;
+    font-size: 32px;
+    margin: 0 0 6px;
+    letter-spacing: -.02em;
+  }
+  .hero p { color: var(--text-muted); margin: 0; }
+  .hero-tip {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .hero-tip code {
+    background: rgba(0,0,0,.06);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+  }
+
+  .card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .card h3 {
+    font-family: "Source Serif Pro", Georgia, serif;
+    font-weight: 500;
+    font-size: 18px;
+    margin: 0 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: -.01em;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 14px 0 6px;
+    font-weight: 500;
+    letter-spacing: .02em;
+  }
+  input, textarea, select, button {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--surface-2);
+    color: var(--text);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
+  select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%236B6A60' d='M6 8L2 4h8z'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  .btn-primary {
+    background: var(--accent); color: #fff; border: none;
+    cursor: pointer; padding: 12px;
+    font-weight: 500; font-size: 14px;
+    margin-top: 20px;
+    letter-spacing: .01em;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-primary:disabled { background: #C9C5B5; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    width: auto;
+    padding: 9px 14px;
+    font-size: 13px;
+    margin: 0;
+  }
+  .btn-ghost:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .check { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; padding: 6px 0; font-size: 13px; color: var(--text); }
+  .check input { width: auto; margin: 0; cursor: pointer; accent-color: var(--accent); }
+
+  details { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+  summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--accent); list-style: none; padding: 4px 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "›"; display: inline-block; margin-right: 6px; transition: transform .15s; }
+  details[open] summary::before { transform: rotate(90deg); }
+
+  details.section {
+    margin-top: 22px;
+    padding-top: 0;
+    border-top: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  details.section > summary {
+    padding: 12px 16px;
+    margin: 0;
+    color: var(--text);
+    font-family: "Source Serif Pro", Georgia, serif;
+    font-weight: 500;
+    font-size: 16px;
+    letter-spacing: -.005em;
+    background: var(--surface);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  details.section > summary::before {
+    content: "›";
+    display: inline-block;
+    margin-right: 10px;
+    color: var(--accent);
+    font-size: 18px;
+    line-height: 1;
+    transition: transform .15s;
+  }
+  details.section[open] > summary::before { transform: rotate(90deg); }
+  details.section > summary:hover { background: var(--accent-soft); }
+  details.section > .section-body {
+    padding: 4px 16px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  .char {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 10px;
+    margin-top: 10px;
+  }
+  .char-head { display: flex; justify-content: space-between; align-items: center; }
+  .char-head b { font-family: "Source Serif Pro", Georgia, serif; font-weight: 500; font-size: 14px; }
+  .char-head button { width: auto; margin: 0; padding: 4px 10px; background: transparent; border: 1px solid var(--border-strong); color: var(--text-muted); font-size: 12px; cursor: pointer; border-radius: 6px; }
+  .char-head button:hover { color: var(--danger); border-color: var(--danger); }
+  #addChar { margin-top: 10px; }
+
+  .grid-preview {
+    display: inline-grid;
+    grid-template-columns: repeat(5, 18px);
+    grid-template-rows: repeat(5, 18px);
+    gap: 2px;
+    margin: 8px 0 4px;
+  }
+  .grid-cell {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-size: 9px;
+    color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all .1s;
+  }
+  .grid-cell:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .grid-cell.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .output {
+    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .output.empty::before {
+    content: "✦";
+    font-size: 32px;
+    color: var(--border-strong);
+    margin-bottom: 12px;
+    font-family: serif;
+  }
+  .output img {
+    max-width: 100%;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 24px rgba(60,50,30,.08);
+  }
+  .download-link {
+    display: inline-block;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 13px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    margin-bottom: 14px;
+  }
+  .download-link:hover { background: var(--accent-soft); }
+  .meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    word-break: break-all;
+    background: var(--surface);
+    padding: 10px 12px;
+    border-radius: 8px;
+    width: 100%;
+    text-align: left;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .err {
+    color: var(--danger);
+    background: #FBEEEC;
+    border: 1px solid #EBC9C2;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    white-space: pre-wrap;
+    text-align: left;
+    width: 100%;
+  }
+  .err b { display: block; margin-bottom: 4px; font-size: 13px; }
+  .loading {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .spinner {
+    width: 24px; height: 24px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .hint code {
+    background: var(--surface);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 120px 1fr 80px;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .slider-row .slider-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: .02em;
+    margin: 0;
+    line-height: 1.3;
+  }
+  .slider-row .slider-label .sub {
+    display: block;
+    font-size: 10.5px;
+    opacity: .75;
+    margin-top: 1px;
+  }
+  .slider-row input[type=number] {
+    text-align: center;
+    padding: 9px 6px;
+    width: 100%;
+    font-size: 14px;
+  }
+  .slider-row input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    background: transparent;
+    padding: 0;
+    border: none;
+    height: 32px;
+    cursor: pointer;
+    margin: 0;
+    touch-action: pan-y;
+  }
+  .slider-row input[type=range]:focus { outline: none; box-shadow: none; }
+  .slider-row input[type=range]::-webkit-slider-runnable-track {
+    height: 6px;
+    background: var(--border-strong);
+    border-radius: 3px;
+  }
+  .slider-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--surface-2);
+    margin-top: -8px;
+    box-shadow: 0 1px 4px rgba(60,50,30,.22);
+    cursor: pointer;
+    transition: transform .1s;
+  }
+  .slider-row input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.08); }
+  .slider-row input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+  .slider-row input[type=range]:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 1px 4px rgba(60,50,30,.22);
+  }
+  .slider-row input[type=range]::-moz-range-track {
+    height: 6px;
+    background: var(--border-strong);
+    border-radius: 3px;
+  }
+  .slider-row input[type=range]::-moz-range-thumb {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--surface-2);
+    box-shadow: 0 1px 4px rgba(60,50,30,.22);
+    cursor: pointer;
+  }
+  .slider-row input[type=range]:active::-moz-range-thumb { transform: scale(1.1); }
+  .slider-row input[type=range]:focus::-moz-range-thumb {
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 1px 4px rgba(60,50,30,.22);
+  }
+  @media (max-width: 600px) {
+    .slider-row {
+      grid-template-columns: 1fr 80px;
+      grid-template-areas: "label label" "range num";
+      gap: 6px 12px;
+      margin-top: 18px;
+    }
+    .slider-row .slider-label { grid-area: label; font-size: 13px; }
+    .slider-row .slider-label .sub { display: inline; margin-left: 8px; }
+    .slider-row input[type=range] { grid-area: range; height: 36px; }
+    .slider-row input[type=number] { grid-area: num; padding: 10px 6px; }
+    .slider-row input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; }
+    .slider-row input[type=range]::-moz-range-thumb { width: 24px; height: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo serif">A</div>
+    <h1 class="serif">Artisan</h1>
+    <small>NovelAI 绘图工作台</small>
+  </div>
+  <a class="btn-ghost" href="#" onclick="document.getElementById('output').scrollIntoView({behavior:'smooth'});return false">查看输出</a>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h2 class="serif">从一段文字，生成一帧画面。</h2>
+    <p>填入 NovelAI 接口地址与 API Key，剩下的交给模型。</p>
+    <div class="hero-tip">
+      你只需要两样东西：<code>NOVELAI_BASE_URL</code> 与 <code>NOVELAI_API_KEY</code>。所有请求都发送到 NovelAI 接口地址。
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>凭据与模型</h3>
+    <label>NovelAI Base URL</label>
+    <input id="baseUrl" placeholder="https://your-novelai-api.example.com" />
+    <p class="hint">NovelAI 接口地址。所有请求都会发送到这里。</p>
+
+    <label>API Key</label>
+    <input id="apiKey" type="password" placeholder="sk-..." />
+
+    <div class="row">
+      <div>
+        <label>模型</label>
+        <select id="model">
+          <option>nai-diffusion-4-5-full</option>
+          <option>nai-diffusion-4-5-curated</option>
+          <option>nai-diffusion-4-full</option>
+          <option>nai-diffusion-4-curated</option>
+          <option>nai-diffusion-3</option>
+          <option>nai-diffusion-3-furry</option>
+        </select>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button type="button" class="btn-ghost" id="loadModels" style="width:100%">从 NovelAI 拉取列表</button>
+      </div>
+    </div>
+    <p class="hint">含 <code>inpainting</code> 的模型当前不支持，会被自动过滤。</p>
+
+    <h3 style="margin-top:28px">提示词</h3>
+    <label>正向提示词（英文）</label>
+    <textarea id="prompt">1girl, solo, masterpiece, best quality, detailed eyes, soft light</textarea>
+
+    <label>负向提示词（英文）</label>
+    <textarea id="negative">lowres, bad anatomy, bad hands, text, watermark</textarea>
+    <p class="hint">不允许中日韩字符或全角符号，否则后端会直接 400。</p>
+
+    <details class="section" id="paramsDetails">
+      <summary>生成参数</summary>
+      <div class="section-body">
+
+      <div class="row">
+        <div>
+          <label>尺寸</label>
+          <select id="size">
+            <option value="832,1216">竖图 · 832 × 1216</option>
+            <option value="1216,832">横图 · 1216 × 832</option>
+            <option value="1024,1024">方图 · 1024 × 1024</option>
+          </select>
+        </div>
+        <div>
+          <label>输出格式</label>
+          <select id="fmt">
+            <option>png</option>
+            <option>webp</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>采样器</label>
+          <select id="sampler">
+            <option>k_euler_ancestral</option>
+            <option>k_euler</option>
+            <option>k_dpmpp_2m</option>
+            <option>k_dpmpp_2s_ancestral</option>
+            <option>k_dpmpp_sde</option>
+            <option>k_dpm_2</option>
+            <option>k_dpm_2_ancestral</option>
+            <option>ddim</option>
+          </select>
+        </div>
+        <div>
+          <label>Noise Schedule</label>
+          <select id="noise">
+            <option value="">（默认）</option>
+            <option value="karras">karras</option>
+            <option value="exponential">exponential</option>
+            <option value="polyexponential">polyexponential</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">Steps<span class="sub">迭代步数 1–28</span></div>
+        <input id="stepsRange" type="range" min="1" max="28" step="1" value="23" />
+        <input id="steps" type="number" min="1" max="28" step="1" value="23" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">Scale<span class="sub">提示词引导 0–10</span></div>
+        <input id="scaleRange" type="range" min="0" max="10" step="0.1" value="5" />
+        <input id="scale" type="number" min="0" max="10" step="0.1" value="5" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">cfg_rescale<span class="sub">0–1，留空忽略</span></div>
+        <input id="cfgRange" type="range" min="0" max="1" step="0.05" value="0" />
+        <input id="cfg" type="number" min="0" max="1" step="0.05" placeholder="留空" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">预算 Anlas<span class="sub">1 anlas = 10000 tokens</span></div>
+        <input id="anlasRange" type="range" min="1" max="50" step="1" value="10" />
+        <input id="anlas" type="number" min="1" max="50" step="1" value="10" />
+      </div>
+
+      <label>Seed（可空 = 随机）</label>
+      <input id="seed" type="number" placeholder="随机" />
+
+      <p class="hint">预估超出预算时后端 400，不会真扣额度。</p>
+
+      <label class="check"><input type="checkbox" id="variety"> 启用 Variety+（增强多样性）</label>
+
+      </div>
+    </details>
+
+    <details class="section" id="charsDetails">
+      <summary>多角色构图（V4 系列模型）</summary>
+      <div class="section-body">
+      <p class="hint" style="margin-top:8px">建议使用 <code>nai-diffusion-4-*</code> 或 <code>nai-diffusion-4-5-*</code>。早期模型对该字段支持有限。</p>
+      <label class="check"><input type="checkbox" id="useCoords"> 使用手动坐标 <code style="font-size:11.5px">use_coords</code></label>
+      <label class="check"><input type="checkbox" id="useOrder"> 按数组顺序作为提示强度 <code style="font-size:11.5px">use_order</code></label>
+      <p class="hint">5×5 网格：列 A→E（左→右），行 1→5（上→下），中心 = <code>C3</code>。</p>
+      <div id="chars"></div>
+      <button type="button" class="btn-ghost" id="addChar">+ 添加角色</button>
+      </div>
+    </details>
+
+    <button class="btn-primary" id="go">生成图像</button>
+  </div>
+
+  <div class="card">
+    <h3>输出</h3>
+    <div id="output" class="output empty">尚未生成图像</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function bindSlider(numId, rangeId, { allowEmpty = false } = {}) {
+  const num = $(numId), range = $(rangeId);
+  const clamp = v => {
+    const min = +range.min, max = +range.max;
+    if (v < min) return min;
+    if (v > max) return max;
+    return v;
+  };
+  const fmt = v => {
+    const step = +range.step || 1;
+    if (step >= 1) return String(Math.round(v));
+    const decimals = (range.step.split('.')[1] || '').length;
+    return (+v).toFixed(decimals);
+  };
+  range.addEventListener('input', () => {
+    num.value = fmt(range.value);
+    num.dispatchEvent(new Event('change'));
+  });
+  num.addEventListener('input', () => {
+    if (allowEmpty && num.value === '') return;
+    const v = +num.value;
+    if (Number.isFinite(v)) range.value = clamp(v);
+  });
+  const sync = () => {
+    if (allowEmpty && num.value === '') return;
+    const v = +num.value;
+    if (Number.isFinite(v)) range.value = clamp(v);
+  };
+  sync();
+  return sync;
+}
+
+const syncSteps = bindSlider('steps', 'stepsRange');
+const syncScale = bindSlider('scale', 'scaleRange');
+const syncCfg   = bindSlider('cfg',   'cfgRange', { allowEmpty: true });
+const syncAnlas = bindSlider('anlas', 'anlasRange');
+
+const PERSIST = ['baseUrl','apiKey','prompt','negative','size','steps','scale','sampler','noise','fmt','anlas','model','cfg','seed'];
+PERSIST.forEach(k => {
+  const el = $(k); if (!el) return;
+  const v = localStorage.getItem('artisan.' + k);
+  if (v !== null) el.value = v;
+  const save = () => localStorage.setItem('artisan.' + k, el.value);
+  el.addEventListener('input', save);
+  el.addEventListener('change', save);
+});
+
+const PERSIST_CHECK = ['variety','useCoords','useOrder'];
+PERSIST_CHECK.forEach(k => {
+  const el = $(k); if (!el) return;
+  const v = localStorage.getItem('artisan.' + k);
+  if (v !== null) el.checked = v === '1';
+  el.addEventListener('change', () => localStorage.setItem('artisan.' + k, el.checked ? '1' : '0'));
+});
+
+[syncSteps, syncScale, syncCfg, syncAnlas].forEach(fn => fn());
+
+function saveChars() {
+  const list = [...$('chars').querySelectorAll('.char')].map(d => ({
+    prompt: d.querySelector('.cp').value,
+    negative: d.querySelector('.cn').value,
+    position: d.querySelector('.cpos').value,
+  }));
+  localStorage.setItem('artisan.characters', JSON.stringify(list));
+}
+
+$('loadModels').onclick = async () => {
+  const base = $('baseUrl').value.replace(/\/$/, '');
+  const key = $('apiKey').value;
+  if (!base || !key) { alert('请先填写 Base URL 与 API Key'); return; }
+  try {
+    const r = await fetch(`${base}/v1/models`, { headers: { Authorization: `Bearer ${key}` } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message || `HTTP ${r.status}`);
+    const sel = $('model'); sel.innerHTML = '';
+    d.data
+      .filter(m => !m.id.includes('inpainting'))
+      .forEach(m => {
+        const o = document.createElement('option');
+        o.value = o.textContent = m.id; sel.appendChild(o);
+      });
+    if (!sel.options.length) throw new Error('服务端没有返回可用模型');
+    alert(`已加载 ${sel.options.length} 个模型`);
+  } catch (e) { alert('加载失败：' + e.message); }
+};
+
+let charIdx = 0;
+$('addChar').onclick = () => { addChar(); saveChars(); };
+function addChar(state) {
+  const i = charIdx++;
+  const div = document.createElement('div');
+  div.className = 'char';
+  div.innerHTML = `
+    <div class="char-head"><b class="serif">Character ${i+1}</b><button type="button">移除</button></div>
+    <label>Prompt（英文）</label><textarea class="cp"></textarea>
+    <label>Negative Prompt（英文，可选）</label><textarea class="cn"></textarea>
+    <label>Position</label>
+    <input class="cpos" value="C3" maxlength="2" />
+    <div class="grid-preview"></div>
+  `;
+  const cp = div.querySelector('.cp');
+  const cn = div.querySelector('.cn');
+  const posInput = div.querySelector('.cpos');
+  if (state) {
+    cp.value = state.prompt || '';
+    cn.value = state.negative || '';
+    posInput.value = state.position || 'C3';
+  }
+  [cp, cn, posInput].forEach(el => el.addEventListener('input', saveChars));
+  div.querySelector('button').onclick = () => { div.remove(); saveChars(); };
+  const grid = div.querySelector('.grid-preview');
+  for (let r = 1; r <= 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const code = 'ABCDE'[c] + r;
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.textContent = code;
+      cell.dataset.code = code;
+      cell.onclick = () => {
+        posInput.value = code;
+        grid.querySelectorAll('.grid-cell').forEach(x => x.classList.toggle('active', x.dataset.code === code));
+        saveChars();
+      };
+      grid.appendChild(cell);
+    }
+  }
+  const sync = () => {
+    const v = (posInput.value || '').toUpperCase();
+    grid.querySelectorAll('.grid-cell').forEach(x => x.classList.toggle('active', x.dataset.code === v));
+  };
+  posInput.addEventListener('input', sync);
+  sync();
+  $('chars').appendChild(div);
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem('artisan.characters') || '[]');
+  if (Array.isArray(saved)) saved.forEach(s => addChar(s));
+} catch {}
+
+function persistDetails(id, key, defaultOpen) {
+  const d = $(id);
+  if (!d) return;
+  const saved = localStorage.getItem('artisan.' + key);
+  if (saved === '1') d.open = true;
+  else if (saved === '0') d.open = false;
+  else d.open = !!defaultOpen;
+  d.addEventListener('toggle', () => localStorage.setItem('artisan.' + key, d.open ? '1' : '0'));
+}
+persistDetails('paramsDetails', 'paramsOpen', true);
+persistDetails('charsDetails', 'charsOpen', false);
+
+function extractImages(c) {
+  const r = [], re = /!\[[^\]]*]\((data:image\/[^;)]+;base64,[^)]+)\)/g;
+  let m; while ((m = re.exec(c))) r.push(m[1]); return r;
+}
+function extractSeeds(c) {
+  const m = c.match(/<!--\s*seeds:(\[.*?])\s*-->/);
+  try { return m ? JSON.parse(m[1]) : []; } catch { return []; }
+}
+function hasCJK(s) {
+  return /[一-鿿぀-ゟ゠-ヿ가-힯＀-￯]/.test(s);
+}
+
+const HTTP_HINT = {
+  400: '参数有问题（提示词含中日韩字符 / 尺寸不对 / steps 超过 28 / 预算不足等）',
+  401: 'API Key 缺失、错误或失效',
+  403: 'API Key 没有调用该模型的权限，或本次消耗超过上限',
+  429: '请求过快或并发超限，稍等再试',
+  501: '该模型 / 接口未实现（含 inpainting 的模型当前不可用）',
+  502: '上游 / 队列繁忙，稍等再试',
+  503: '服务繁忙或上游异常',
+};
+
+$('go').onclick = async () => {
+  const out = $('output');
+  const btn = $('go');
+  out.classList.remove('empty');
+  try {
+    const base = $('baseUrl').value.replace(/\/$/, '');
+    const key = $('apiKey').value.trim();
+    if (!base || !key) throw new Error('请先填写 Base URL 与 API Key');
+
+    const prompt = $('prompt').value.trim();
+    const negative = $('negative').value.trim();
+    if (!prompt) throw new Error('正向提示词不能为空');
+    if (hasCJK(prompt) || hasCJK(negative)) throw new Error('提示词不能包含中日韩字符或全角符号');
+
+    const [w, h] = $('size').value.split(',').map(Number);
+    if (w % 64 || h % 64) throw new Error('宽高必须是 64 的倍数');
+
+    const steps = +$('steps').value;
+    if (!(steps >= 1 && steps <= 28)) throw new Error('steps 必须在 1–28 之间');
+
+    const drawParams = {
+      prompt,
+      size: [w, h],
+      steps,
+      scale: +$('scale').value,
+      sampler: $('sampler').value,
+      image_format: $('fmt').value
+    };
+    if (negative) drawParams.negative_prompt = negative;
+    if ($('seed').value !== '') drawParams.seed = +$('seed').value;
+    if ($('noise').value) drawParams.noise_schedule = $('noise').value;
+    if ($('cfg').value !== '') {
+      const v = +$('cfg').value;
+      if (v < 0 || v > 1) throw new Error('cfg_rescale 必须在 0–1 之间');
+      drawParams.cfg_rescale = v;
+    }
+    if ($('variety').checked) drawParams.variety_boost = true;
+
+    const charDivs = $('chars').querySelectorAll('.char');
+    if (charDivs.length) {
+      drawParams.use_coords = $('useCoords').checked;
+      if ($('useOrder').checked) drawParams.use_order = true;
+      drawParams.characters = [...charDivs].map((d, idx) => {
+        const cp = d.querySelector('.cp').value.trim();
+        const cn = d.querySelector('.cn').value.trim();
+        const cpos = (d.querySelector('.cpos').value.trim() || 'C3').toUpperCase();
+        if (!cp) throw new Error(`角色 ${idx + 1}：prompt 不能为空`);
+        if (hasCJK(cp) || hasCJK(cn)) throw new Error(`角色 ${idx + 1}：提示词不能包含中日韩字符`);
+        if (!/^[A-E][1-5]$/.test(cpos)) throw new Error(`角色 ${idx + 1}：position 必须是 A1–E5（如 C3、B2）`);
+        const c = { prompt: cp, position: cpos };
+        if (cn) c.negative_prompt = cn;
+        return c;
+      });
+    }
+
+    const anlas = Math.max(1, Math.min(50, +$('anlas').value || 10));
+    const max_tokens = anlas * 10000;
+
+    btn.disabled = true; btn.textContent = '正在生成…';
+    out.innerHTML = '<div class="loading"><div class="spinner"></div><div>模型正在作画，约需 10–60 秒…</div></div>';
+
+    const t0 = performance.now();
+    const r = await fetch(`${base}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: $('model').value,
+        messages: [{ role: 'user', content: JSON.stringify(drawParams) }],
+        stream: false,
+        max_tokens
+      })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const detail = data.error?.message || JSON.stringify(data) || `HTTP ${r.status}`;
+      const hint = HTTP_HINT[r.status];
+      throw new Error(hint ? `${hint}\n\n[${r.status}] ${detail}` : `[${r.status}] ${detail}`);
+    }
+
+    const content = data.choices?.[0]?.message?.content || '';
+    const imgs = extractImages(content);
+    const seeds = extractSeeds(content);
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+
+    out.innerHTML = '';
+    if (!imgs.length) {
+      const div = document.createElement('div');
+      div.className = 'err';
+      div.innerHTML = '<b>未识别到图片</b>' + (content.slice(0, 600).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])));
+      out.appendChild(div);
+      return;
+    }
+    imgs.forEach((u, i) => {
+      const img = document.createElement('img');
+      img.src = u; out.appendChild(img);
+      const a = document.createElement('a');
+      a.href = u; a.download = `artisan_${seeds[i] || Date.now()}.${$('fmt').value}`;
+      a.textContent = '⬇  下载图像';
+      a.className = 'download-link';
+      out.appendChild(a);
+    });
+    const used = data.usage?.total_tokens || 0;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent =
+      `seeds: ${JSON.stringify(seeds)}\n` +
+      `model: ${data.model || '-'}\n` +
+      `tokens: ${used}  (~${(used / 10000).toFixed(2)} anlas)\n` +
+      `elapsed: ${elapsed}s`;
+    out.appendChild(meta);
+  } catch (e) {
+    out.innerHTML = `<div class="err"><b>⚠ 生成失败</b>${e.message.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '生成图像';
+  }
+};
+</script>
+</body>
+</html>
